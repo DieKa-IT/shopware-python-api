@@ -1,0 +1,31 @@
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directories:
+      - /
+      - /tools/scaffolder
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Berlin
+    ignore:
+      # This local dependency is maintained with our coordinated package releases.
+      - dependency-name: shopware-admin
+    groups:
+      python-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Berlin
+    groups:
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]

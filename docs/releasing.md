@@ -6,8 +6,31 @@ A release makes a numbered version available for other people to install from
 - `shopware-admin`: the runtime library (Python import: `shopware_admin`).
 - `shopware-admin-scaffold`: the model generator (Python import: `shopware_admin_scaffold`).
 
-Both start at `0.1.0a1`, the first alpha preview of version 0.1.0.
-Publishing a GitHub Release starts the upload; pushing code alone does not.
+Both packages share a version and are released together. Publishing a GitHub
+Release starts the upload; pushing code alone does not.
+
+## Dependency updates and releases
+
+Dependabot opens pull requests for both uv projects and GitHub Actions. Review
+the changes and merge after the checks for both packages pass. Merging an update
+does not bump our package versions or publish to PyPI; include it in the next
+planned release when appropriate.
+
+| Change | Release policy |
+| --- | --- |
+| Development tools, build tools, or GitHub Actions only | Merge after review and passing checks; no package release is required solely for these updates. |
+| `uv.lock` changes within existing runtime dependency ranges | These update our test environment. Applications resolve their own dependencies and can already select compatible versions; a package release is not required solely for the lockfile change. |
+| Runtime dependency requirements or code change | Publish both packages with a new shared version to deliver the change. Review compatibility before widening a range. |
+| A security fix requires a newer minimum runtime dependency | Raise the minimum in the affected package requirements, refresh both lockfiles, test, and publish both packages promptly. A lockfile-only update does not protect package users. |
+
+The scaffolder's local `shopware-admin` dependency is excluded from Dependabot
+updates so release preparation controls its compatibility range and the generated
+`RUNTIME_REQUIREMENT` together.
+
+When drafting a release, choose **Generate release notes**. The
+[release notes configuration](../.github/release.yml) lists PRs carrying
+Dependabot's default `dependencies` label under **Dependency updates**. Review
+that section and call out any compatibility changes or security fixes.
 
 ## One-time setup: GitHub
 
@@ -57,19 +80,25 @@ release code. After those checks pass, it builds both packages, validates their
 metadata and installation, and publishes them. The built distributions are also
 available as artifacts on the release workflow run.
 
-## Publish the first release
+## Publish a release
 
-1. Complete both one-time setup sections above.
-2. Confirm both `pyproject.toml` files and the scaffolder's `__version__` say
-   `0.1.0a1`. The repository is prepared with this version already.
-3. Push the release code to `master` and wait for the Actions checks to pass.
+1. Complete both one-time setup sections above if this is the first release.
+2. Choose an unused version, for example `0.1.0a3` after `0.1.0a2`. Set it in both
+   `pyproject.toml` files and in `tools/scaffolder/src/shopware_admin_scaffold/__init__.py`
+   (`__version__`). Keep the scaffolder's runtime dependency and generated
+   `RUNTIME_REQUIREMENT` compatible. Run `uv lock` and
+   `uv lock --project tools/scaffolder` from the repository root, then include both
+   lockfiles in the release preparation PR.
+3. Merge the release preparation PR into `master` and wait for the Actions checks
+   to pass.
 4. Open [Releases](https://github.com/DieKa-IT/shopware-python-api/releases), then
    **Draft a new release**, or open the
    [new release form](https://github.com/DieKa-IT/shopware-python-api/releases/new)
    directly.
-5. Choose a new tag named `v0.1.0a1` and select `master` as the target. A tag labels
-   the exact code belonging to the release. Set the title to `v0.1.0a1`, describe
-   the release, and mark it as a **pre-release**, because this is an alpha.
+5. Choose a new tag matching the version, such as `v0.1.0a3`, and select `master`
+   as the target. A tag labels the exact code belonging to the release. Use the
+   tag as the title, generate and review the release notes, and mark alpha
+   versions as a **pre-release**.
 6. Click **Publish release**. Saving a draft or creating a tag alone does not
    upload packages.
 7. Open **Actions** and watch **Publish packages**. It checks and builds
@@ -84,21 +113,16 @@ the workflow stops before publishing. TestPyPI is not configured.
 In a fresh Python 3.12+ virtual environment:
 
 ```bash
-python -m pip install shopware-admin==0.1.0a1
-python -m pip install shopware-admin-scaffold==0.1.0a1
+python -m pip install shopware-admin==0.1.0a3
+python -m pip install shopware-admin-scaffold==0.1.0a3
 shopware-admin-scaffold --version
 ```
 
-These commands work only after the uploads succeed. Explicitly selecting an alpha
-version avoids pip's usual preference for stable releases.
+Replace the example version with the one just published. These commands work only
+after the uploads succeed. Explicitly selecting an alpha version avoids pip's
+usual preference for stable releases.
 
-## Later releases and retries
-
-For a later alpha, use a new version such as `0.1.0a2` in both `pyproject.toml`
-files and the scaffolder's `__version__`. Keep the scaffolder's runtime dependency
-and generated `RUNTIME_REQUIREMENT` compatible, then run `uv lock` in the root
-and in `tools/scaffolder` and commit both lockfiles. Repeat the release steps with
-the matching tag.
+## Retry a failed upload
 
 PyPI does not let you replace already uploaded files with different contents.
 If only the scaffolder upload fails after the runtime succeeds, use **Re-run
